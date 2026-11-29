@@ -1,8 +1,17 @@
 #!/usr/bin/env python3
 """CloudByte Ops Reporter: summarise CloudByte's activity from the command line."""
 
+import csv
+#Reading the CSV file
+with open("users.csv") as csv_file:
+   dept_of = {row["username"]: row["department"] for row in csv.DictReader(csv_file)}
+
 def get_user(record):
     return record.split()[1]
+
+def get_dept(record):
+    user = get_user(record)
+    return dept_of[user]
 
 def get_hours(record):
     return record.split()[0][11:13]
@@ -28,6 +37,11 @@ def main():
    #records = [ line for line in open("cloudbyte_access.log") ] 
    #print(records)
 
+   #Reading the CSV file
+   #with open("users.csv") as csv_file:
+   #     dept_of = {row["username"]: row["department"] for row in csv.DictReader(csv_file)}
+
+
    print("CloudByte Access Report")
    firstLog_time = records[0].split()[0].split("T")
    lastLog_time = records[-1].split()[0].split("T")
@@ -49,7 +63,7 @@ def main():
    user_pairs = count_and_rank(records, get_user)
    print("Most active users")
    for rank, (count, name) in enumerate(user_pairs, start=1):
-        print(f"{rank}. {name}: {count} events")
+        print(f"  {rank}. {name}: {count} events")
 
    #04 - Section
    #Busiest Hours
@@ -57,7 +71,7 @@ def main():
    hour_pairs = count_and_rank(records, get_hours)
    print("Busiest hours")
    for count, hour in hour_pairs:
-      print(f"{hour}:00  {count} events")
+      print(f"  {hour}:00  {count} events")
 
    #Activity By Type
    print()
@@ -73,7 +87,7 @@ def main():
    most_active_login = count_and_rank(logins,get_user)
    #print(most_active_login)
    for rank, (count, user) in enumerate(most_active_login,start=1):
-       print(f"{rank}. {user}: {count} events")
+       print(f"   {rank}. {user}: {count} events")
 
 
    #Task 3: Activity for one user
@@ -83,9 +97,15 @@ def main():
 
    print(f"Activity for {all_actions_records[0].split()[1]}")
    for rank, (count, action) in enumerate(action, start=1):
-      print(f"{rank}. {action}: {count} events")
+      print(f"  {rank}. {action}: {count} events")
 
-   
+   #Activity by department
+   print()
+   dept_pairs = count_and_rank(records, get_dept)
+   print("Activity by department")
+   for rank, (count, department) in enumerate(dept_pairs, start=1):
+      print(f"  {rank}. {department}: {count} events")
+
 
 def count_and_rank(records,get_key):
    counts = {}
