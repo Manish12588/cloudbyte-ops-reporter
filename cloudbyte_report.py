@@ -35,8 +35,8 @@ def get_status_code(record):
 LOG_LINE = r'(?P<date>\d{4}-\d{2}-\d{2})T(?P<timestamp>(?P<hour>\d{2}):(?P<minute>\d{2}):(?P<second>\d{2})) (?P<user>[a-z]+) (?P<action>[a-z]+) "(?P<path>[^"]+)" (?P<status>\d{3})'
 
 def main():
-   with open("cloudbyte_access.log") as f:
-        records = [re.fullmatch(LOG_LINE, line.strip()).groupdict() for line in f]
+   with open("cloudbyte_access.log") as log_file:
+        records = [re.fullmatch(LOG_LINE, line.strip()).groupdict() for line in log_file]
 
    print("CloudByte Access Report")
    from_date = get_date(records[0])
