@@ -21,3 +21,5 @@ It reads CloudByte's access log (`cloudbyte_access.log`) and prints an access re
 with the event total and time span, then one tidy line per event.
 
 It now ranks three views, most active users, busiest hours, and activity by type, all through one shared function.
+
+It now parses the upgraded log with a regular expression and reports the most requested paths and the failed requests, by department and by path.

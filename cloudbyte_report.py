@@ -2,64 +2,54 @@
 """CloudByte Ops Reporter: summarise CloudByte's activity from the command line."""
 
 import csv
+import re
+
 #Reading the CSV file
 with open("users.csv") as csv_file:
    dept_of = {row["username"]: row["department"] for row in csv.DictReader(csv_file)}
 
+def get_date(record):
+    return record["date"]
+
 def get_user(record):
-    return record.split()[1]
+    return record["user"]
 
 def get_dept(record):
-    user = get_user(record)
-    return dept_of[user]
+    return dept_of[get_user(record)]
+
+def get_timestamp(record):
+    return record["timestamp"]
 
 def get_hours(record):
-    return record.split()[0][11:13]
+    return record["hour"]
 
 def get_action(record):
-    return record.split()[2]
+    return record["action"]
+
+def get_path(record):
+    return record["path"]
+
+def get_status_code(record):
+    return record["status"]
+
+LOG_LINE = r'(?P<date>\d{4}-\d{2}-\d{2})T(?P<timestamp>(?P<hour>\d{2}):(?P<minute>\d{2}):(?P<second>\d{2})) (?P<user>[a-z]+) (?P<action>[a-z]+) "(?P<path>[^"]+)" (?P<status>\d{3})'
 
 def main():
-   
-   # 1. Way to read the files
-   # with open("cloudbyte_access.log") as files:
-   #    records = files.readlines()
-   
-   #2. Way to read the file
-   # records = []
-   # with open("cloudbyte_access.log") as f:
-   #      for line in f:
-   #          records.append(line)
-  
-   #3. Way to read the files with comprehension
    with open("cloudbyte_access.log") as f:
-       records = [line for line in f]
-   #records = [ line for line in open("cloudbyte_access.log") ] 
-   #print(records)
-
-   #Reading the CSV file
-   #with open("users.csv") as csv_file:
-   #     dept_of = {row["username"]: row["department"] for row in csv.DictReader(csv_file)}
-
+        records = [re.fullmatch(LOG_LINE, line.strip()).groupdict() for line in f]
 
    print("CloudByte Access Report")
-   firstLog_time = records[0].split()[0].split("T")
-   lastLog_time = records[-1].split()[0].split("T")
-   print(f"{len(records)} events from {firstLog_time[0]} {firstLog_time[1]} to {lastLog_time[0]} {lastLog_time[1]} \n")
+   from_date = get_date(records[0])
+   from_time = get_timestamp(records[0])
+   to_date = get_date(records[-1])
+   to_time = get_timestamp(records[-1])
+   print(f"{len(records)} events from {from_date} {from_time} to {to_date} {to_time} \n")
 
    for record in records:
-        fields = record.split()
-        date = fields[0][:10]
-        time = fields[0][11:]
-        print(f"{date} {time}  {fields[1]} {fields[2]}")
+        print(f"{get_date(record)} {get_timestamp(record)} {get_user(record)} {get_action(record)}")
 
-   #03 From Listing to Counting
+   # 03 From Listing to Counting
    print()
-   user_counts = {}
-   for record in records:
-      user = record.split()[1]
-      user_counts[user] = user_counts.get(user, 0) + 1
- 
    user_pairs = count_and_rank(records, get_user)
    print("Most active users")
    for rank, (count, name) in enumerate(user_pairs, start=1):
@@ -85,17 +75,16 @@ def main():
    print("Most active logins")
    logins = [ record for record in records if get_action(record) == "login"]
    most_active_login = count_and_rank(logins,get_user)
-   #print(most_active_login)
    for rank, (count, user) in enumerate(most_active_login,start=1):
        print(f"   {rank}. {user}: {count} events")
 
 
    #Task 3: Activity for one user
    print()
-   all_actions_records = [ record for record in records if get_user(record) == "alice"]
+   user = "alice"
+   all_actions_records = [ record for record in records if get_user(record) == user]
    action = count_and_rank(all_actions_records,get_action)
-
-   print(f"Activity for {all_actions_records[0].split()[1]}")
+   print(f"Activity for {user}")
    for rank, (count, action) in enumerate(action, start=1):
       print(f"  {rank}. {action}: {count} events")
 
@@ -106,13 +95,31 @@ def main():
    for rank, (count, department) in enumerate(dept_pairs, start=1):
       print(f"  {rank}. {department}: {count} events")
 
+   print()
+   print("Most requested paths")
+   req_pairs = count_and_rank(records, get_path)
+   for rank, (count, path) in enumerate(req_pairs, start=1):
+      print(f"  {rank}. {path}: {count} requests")
+
+   print()
+   print("Failed requests by department")
+   fail_req = [record for record in records if get_status_code(record) == "404" or get_status_code(record) == "500" ]
+   fail_req_dept = count_and_rank(fail_req, get_dept)
+   for rank, (count, department) in enumerate(fail_req_dept, start=1):
+    print(f"  {rank}. {department}: {count} failed")
+
+   print()
+   print("Failed requests by path")
+   fail_req_path = count_and_rank(fail_req, get_path)
+   for rank, (count, path) in enumerate(fail_req_path, start=1):
+      print(f"  {rank}. {path}: {count} failed")
+
 
 def count_and_rank(records,get_key):
    counts = {}
    for record in records:
         key = get_key(record)
         counts[key] = counts.get(key, 0) + 1
-
    pairs = [ (count, key) for key, count in counts.items()]
    pairs.sort(key=by_count_then_name)
    return pairs
