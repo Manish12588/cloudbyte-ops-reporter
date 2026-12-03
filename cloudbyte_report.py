@@ -3,9 +3,26 @@
 
 import csv
 import re
+import argparse
+import logging
+import sys
+
+
+#Here adding the argument for logs and user file with verbose
+parser = argparse.ArgumentParser(description="Cloud Byte Log Report")
+parser.add_argument("--log", nargs="?", default="cloudbyte_access.log", help="Provide the log file")
+parser.add_argument("--roster", nargs="?", default="users.csv", help="Provide the users csv file")
+parser.add_argument("--user", default="", help="Provide the user name for which you want to see report")
+parser.add_argument("-v", "--verbose", action="store_true", help="Verbose all the logs information")
+args = parser.parse_args()
+
+logging.basicConfig(
+    level=logging.INFO if args.verbose else logging.WARNING,
+    format="%(levelname)s: %(message)s",
+)
 
 #Reading the CSV file
-with open("users.csv") as csv_file:
+with open(args.roster) as csv_file:
    dept_of = {row["username"]: row["department"] for row in csv.DictReader(csv_file)}
 
 def get_date(record):
@@ -32,11 +49,40 @@ def get_path(record):
 def get_status_code(record):
     return record["status"]
 
+def count_and_rank(records,get_key):
+   counts = {}
+   for record in records:
+        key = get_key(record)
+        counts[key] = counts.get(key, 0) + 1
+   pairs = [ (count, key) for key, count in counts.items()]
+   pairs.sort(key=by_count_then_name)
+   return pairs
+
+def by_count_then_name(pair):
+    """Sort key: busiest first, ties broken A-to-Z by name."""
+    count, name = pair          # "name" is whatever was ranked: a username or an hour
+    return (-count, name)       # busiest first (negated count), ties A->Z by name
+
 LOG_LINE = r'(?P<date>\d{4}-\d{2}-\d{2})T(?P<timestamp>(?P<hour>\d{2}):(?P<minute>\d{2}):(?P<second>\d{2})) (?P<user>[a-z]+) (?P<action>[a-z]+) "(?P<path>[^"]+)" (?P<status>\d{3})'
 
+
 def main():
-   with open("cloudbyte_access.log") as log_file:
-        records = [re.fullmatch(LOG_LINE, line.strip()).groupdict() for line in log_file]
+   records = []
+   with open(args.log) as log_file:
+       for line_number, line in enumerate(log_file, start=1):
+           match = re.fullmatch(LOG_LINE, line.strip())
+           if match is None:
+               logging.warning("skipping line %d: %r not a valid log.", line_number, line.strip())
+               continue
+           records.append(match.groupdict())
+   
+   logging.info("loaded %d records from %s", len(records), args.log)
+
+   # A log with no valid line leaves nothing to report, and the header below
+   # reads records[0]. Say so on stderr and stop, instead of an IndexError.
+   if not records:
+    logging.error("no valid records in %s; nothing to report", args.log)
+    sys.exit(1)      
 
    print("CloudByte Access Report")
    from_date = get_date(records[0])
@@ -80,13 +126,18 @@ def main():
 
 
    #Task 3: Activity for one user
-   print()
-   user = "alice"
-   all_actions_records = [ record for record in records if get_user(record) == user]
-   action = count_and_rank(all_actions_records,get_action)
-   print(f"Activity for {user}")
-   for rank, (count, action) in enumerate(action, start=1):
-      print(f"  {rank}. {action}: {count} events")
+   user = args.user
+   if user:
+        print()
+        all_actions_records = [ record for record in records if get_user(record) == user]
+        action = count_and_rank(all_actions_records,get_action)
+        print(f"Activity for {user}")
+        for rank, (count, action) in enumerate(action, start=1):
+            print(f"  {rank}. {action}: {count} events")
+   else:
+       print()
+       logging.info("no --user given; skipping the per-user report")
+
 
    #Activity by department
    print()
@@ -115,19 +166,6 @@ def main():
       print(f"  {rank}. {path}: {count} failed")
 
 
-def count_and_rank(records,get_key):
-   counts = {}
-   for record in records:
-        key = get_key(record)
-        counts[key] = counts.get(key, 0) + 1
-   pairs = [ (count, key) for key, count in counts.items()]
-   pairs.sort(key=by_count_then_name)
-   return pairs
-
-def by_count_then_name(pair):
-    """Sort key: busiest first, ties broken A-to-Z by name."""
-    count, name = pair          # "name" is whatever was ranked: a username or an hour
-    return (-count, name)       # busiest first (negated count), ties A->Z by name
 
 if __name__ == "__main__":
     main() 
