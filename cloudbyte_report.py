@@ -9,7 +9,7 @@ import sys
 
 
 #Here adding the argument for logs and user file with verbose
-parser = argparse.ArgumentParser(description="Cloud Byte Log Report")
+parser = argparse.ArgumentParser(description="Summarise a day of CloudByte's access log for the operations team.")
 parser.add_argument("--log", nargs="?", default="cloudbyte_access.log", help="Provide the log file")
 parser.add_argument("--roster", nargs="?", default="users.csv", help="Provide the users csv file")
 parser.add_argument("--user", default="", help="Provide the user name for which you want to see report")
