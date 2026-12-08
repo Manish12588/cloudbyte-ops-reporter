@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CloudByte Ops Reporter: summarise CloudByte's activity from the command line."""
+"""Summarise CloudByte's access log for the operations team."""
 
 import csv
 import re
@@ -9,7 +9,7 @@ import sys
 
 
 #Here adding the argument for logs and user file with verbose
-parser = argparse.ArgumentParser(description="Summarise a day of CloudByte's access log for the operations team.")
+parser = argparse.ArgumentParser(description="Summarise CloudByte's access log for the operations team.")
 parser.add_argument("--log", nargs="?", default="cloudbyte_access.log", help="Provide the log file")
 parser.add_argument("--roster", nargs="?", default="users.csv", help="Provide the users csv file")
 parser.add_argument("--user", default="", help="Provide the user name for which you want to see report")
@@ -26,30 +26,39 @@ with open(args.roster) as csv_file:
    dept_of = {row["username"]: row["department"] for row in csv.DictReader(csv_file)}
 
 def get_date(record):
+    """Return the record's date (YYYY-MM-DD)."""
     return record["date"]
 
 def get_user(record):
+    """Return the record's username."""
     return record["user"]
 
 def get_dept(record):
+    """Return the department of the record's user, from the roster."""
     return dept_of[get_user(record)]
 
 def get_timestamp(record):
+    """Return the record's time of day (HH:MM:SS)."""
     return record["timestamp"]
 
 def get_hours(record):
+    """Return the record's hour (HH)."""
     return record["hour"]
 
 def get_action(record):
+    """Return the record's action, such as login."""
     return record["action"]
 
 def get_path(record):
+    """Return the record's requested path."""
     return record["path"]
 
 def get_status_code(record):
+    """Return the record's HTTP status code as a string."""
     return record["status"]
 
 def count_and_rank(records,get_key):
+   """Count records by get_key and return (count, key) pairs, busiest first."""
    counts = {}
    for record in records:
         key = get_key(record)
@@ -67,6 +76,7 @@ LOG_LINE = r'(?P<date>\d{4}-\d{2}-\d{2})T(?P<timestamp>(?P<hour>\d{2}):(?P<minut
 
 
 def main():
+   """Read the access log and print the access report to stdout."""
    records = []
    with open(args.log) as log_file:
        for line_number, line in enumerate(log_file, start=1):
