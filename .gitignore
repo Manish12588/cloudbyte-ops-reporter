@@ -7,3 +7,4 @@ __pycache__/
 *.env
 host-report.txt
 laptop-report.txt
+.DS_Store
